@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC Rail TOD Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@8.9.36/dist.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --hairline: #e7e7e7; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230; --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2;
+    --ramp-1: #cce3fd; --ramp-2: #9dc8f7; --ramp-3: #6aabf1; --ramp-4: #338ced;
+    --ramp-5: #2370cd; --ramp-6: #1757ac; --ramp-7: #0e3d7e;
+    --building: #d9d9d9; --success: #006c10;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --hairline: #303030; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --series-2: #e76624; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
+      --building: #3a3a3a; --success: #53c556;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --hairline: #303030; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
+    --building: #3a3a3a; --success: #53c556;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: grid; grid-template-columns: 340px 1fr; height: 100%; }
+  #side { background: var(--surface); border-right: 1px solid var(--hairline); padding: 20px 16px;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  #map { position: relative; min-height: 420px; }
+  h1 { font-size: 18px; margin: 0 0 4px; line-height: 1.25; }
+  .sub { color: var(--ink-2); font-size: 13px; margin: 0; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .tile .label { color: var(--ink-2); font-size: 12px; }
+  .tile .value { font-size: 24px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
+  .tile .unit { color: var(--ink-2); font-size: 12px; }
+  .tile .value.up { color: var(--success); }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2);
+    margin: 0 0 8px; font-weight: 600; }
+  label.toggle { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
+  label.toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--series-1); }
+  label.switch { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer; font-weight: 600; }
+  label.switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--series-1); }
+  label.switch .hint { color: var(--ink-2); font-weight: 400; font-size: 12px; display: block; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border); flex: none; }
+  .swatch.dot { border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 2px var(--surface); }
+  .ramp { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 6px; }
+  .ramp div { height: 10px; border-radius: 2px; }
+  .ramp-labels { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 11px; margin-top: 3px; }
+  .note { color: var(--ink-2); font-size: 12px; margin: 0; }
+  #card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  #card h3 { margin: 0 0 2px; font-size: 15px; }
+  #card .where { color: var(--ink-2); font-size: 12px; margin-bottom: 8px; }
+  #card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 13px; }
+  #card dt { color: var(--ink-2); }
+  #card dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #card dd b { font-weight: 600; }
+  #card .empty { color: var(--ink-2); font-size: 13px; }
+  #card button { margin-top: 10px; font: inherit; font-size: 12px; color: var(--ink-2); background: none;
+    border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  #status { position: absolute; left: 12px; bottom: 12px; background: var(--surface); color: var(--ink-2);
+    font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); pointer-events: none; }
+  .deck-tooltip { font: 12px/1.4 system-ui, sans-serif !important; background: var(--surface) !important;
+    color: var(--ink) !important; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px !important;
+    max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+  .deck-tooltip b { font-weight: 600; }
+  .deck-tooltip .k { color: var(--ink-2); }
+  @media (max-width: 860px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    #side { border-right: none; border-bottom: 1px solid var(--hairline); max-height: 55vh; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div>
+      <h1>Transit-oriented development around NYC's rail stations</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <section>
+      <label class="switch"><input type="checkbox" id="upzone" checked>
+        <span>Upzoning: add the new height<span class="hint" id="upzone-hint"></span></span></label>
+      <div id="ramp-wrap">
+        <div class="ramp" id="ramp"></div>
+        <div class="ramp-labels"><span id="ramp-lo"></span><span>height added per walkshed</span><span id="ramp-hi"></span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Selected walkshed</h2>
+      <div id="card"><div class="empty">Click a walkshed outline, or any building inside one, to see what the upzoning adds there.</div></div>
+    </section>
+
+    <section>
+      <h2>Layers</h2>
+      <label class="toggle"><input type="checkbox" data-layer="buildings" checked>
+        <span class="swatch" style="background:var(--building)"></span> Buildings at their real height</label>
+      <label class="toggle"><input type="checkbox" data-layer="walksheds" checked>
+        <span class="swatch" style="background:transparent; border:2px solid var(--series-1)"></span> 15-minute walkshed outlines</label>
+      <label class="toggle"><input type="checkbox" data-layer="stations" checked>
+        <span class="swatch dot"></span> Rail stations</label>
+      <label class="toggle"><input type="checkbox" data-layer="airport">
+        <span class="swatch" style="background:var(--series-2)"></span> Airport height-restriction surfaces</label>
+      <label class="toggle"><input type="checkbox" data-layer="historic">
+        <span class="swatch" style="background:var(--series-7)"></span> Historic districts</label>
+      <label class="toggle"><input type="checkbox" data-layer="reserved">
+        <span class="swatch" style="background:var(--series-5)"></span> Non-zoneable land (cemeteries, worship, universities, hospitals)</label>
+      <label class="toggle"><input type="checkbox" data-layer="parks">
+        <span class="swatch" style="background:var(--series-6)"></span> Parks</label>
+    </section>
+
+    <section>
+      <p class="note" id="footnote"></p>
+    </section>
+  </aside>
+  <div id="map"><div id="status">loading…</div></div>
+</div>
+
+<script>
+(async function () {
+  const D = window.TOD_DATA, L = D.layers, S = D.summary;
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const hex = (h, a = 255) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
+  const fmt = (n, d = 0) => n == null || isNaN(n) ? "n/a" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const signed = (n, d = 0) => (n >= 0 ? "+" : "") + fmt(n, d);
+  const dark = () => document.documentElement.dataset.theme === "dark" ||
+    (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const FT = 0.3048;
+
+  // ---------- header, tiles
+  document.getElementById("subtitle").textContent =
+    `${fmt(S.units)} new homes spread over ${fmt(S.eff_acres)} effective developable acres within ${S.walk_minutes} minutes of ${S.n_walksheds} stations.`;
+  document.getElementById("tiles").innerHTML = [
+    ["Developable land", fmt(S.dev_acres), "acres outside historic districts", ""],
+    ["Added density", fmt(S.units_per_acre, 1), `homes / acre (${fmt(S.people_per_acre, 0)} people)`, ""],
+    ["Typical added height", `${fmt(S.added_height_ft)} ft`, `${fmt(S.added_floors, 1)} floors on existing buildings (median walkshed)`, ""],
+    ["Subway ridership", `${signed(S.ridership_pct, 1)}%`, `modelled change (spatial lag model, pseudo-R² ${fmt(S.model_r2, 2)})`, S.ridership_pct > 0 ? "up" : ""],
+  ].map(([l, v, u, cls]) => `<div class="tile"><div class="label">${l}</div><div class="value ${cls}">${v}</div><div class="unit">${u}</div></div>`).join("");
+  document.getElementById("upzone-hint").textContent =
+    `${fmt(S.n_buildings_tod)} of ${fmt(S.n_buildings)} buildings stand on developable land within a walkshed`;
+  document.getElementById("footnote").textContent =
+    `Each building grows by the floors its walkshed needs to house its new residents, spread over the walkshed's existing footprints (a quarter of that inside historic districts, never above an airport surface). ${S.n_capped} walksheds are capped by FAA Part 77 surfaces around LaGuardia, JFK and Floyd Bennett Field. Sources: NYC OpenData (DOITT Building Footprints), NY OpenData (MTA), OpenStreetMap, US Census (2020 blocks, LEHD LODES 2024).`;
+
+  // ---------- added-height colour ramp (one hue, 7 quantile bins over walksheds that have buildings)
+  const rampVars = ["--ramp-1", "--ramp-2", "--ramp-3", "--ramp-4", "--ramp-5", "--ramp-6", "--ramp-7"];
+  const wsProps = L.walksheds.features.map(f => f.properties);
+  const byIndex = []; wsProps.forEach(p => { byIndex[p.ws_index] = p; });
+  const added = wsProps.map(p => p.added_height_ft).filter(h => h > 0).sort((a, b) => a - b);
+  const q = (p) => added[Math.min(added.length - 1, Math.floor(p * added.length))];
+  const bins = [1 / 7, 2 / 7, 3 / 7, 4 / 7, 5 / 7, 6 / 7].map(q);
+  const binOf = (h) => bins.filter(b => h > b).length;
+  document.getElementById("ramp").innerHTML = rampVars.map(v => `<div style="background:var(${v})"></div>`).join("");
+  document.getElementById("ramp-lo").textContent = `${fmt(added[0])} ft`;
+  document.getElementById("ramp-hi").textContent = `${fmt(added[added.length - 1])} ft`;
+
+  // ---------- buildings: the compact binary (int16 degree offsets, uint16 tenths of a foot), shipped as base64 inside
+  // plain script files so the page also works when opened from the file system, where fetch() of a local file is blocked
+  const status = document.getElementById("status");
+  status.textContent = "loading buildings (about 54 MB)…";
+  async function loadBuildings() {
+    for (const file of ["buildings.0.js", "buildings.1.js"]) {
+      await new Promise((ok, fail) => {
+        const s = document.createElement("script"); s.src = file; s.onload = ok;
+        s.onerror = () => fail(new Error(`could not load ${file}`)); document.head.appendChild(s);
+      });
+    }
+    const b64 = window.BUILDINGS_B64; window.BUILDINGS_B64 = null;
+    try {                                   // the browser decodes a data: URL natively, which is far faster than atob() by hand
+      return await (await fetch("data:application/octet-stream;base64," + b64)).arrayBuffer();
+    } catch (err) {
+      const bin = atob(b64), out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    }
+  }
+  const buf = await loadBuildings();
+  const hlen = new DataView(buf).getUint32(0, true);
+  const H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hlen)));
+  const view = (T, k) => new T(buf, H.arrays[k].offset, H.arrays[k].length);
+  const B = { n: H.n, origin: H.origin };
+  const posQ = view(Int16Array, "positions");
+  const positions = new Float32Array(posQ.length);
+  for (let i = 0; i < posQ.length; i++) positions[i] = posQ[i] * H.scale;
+  const startIndices = view(Uint32Array, "startIndices");
+  const heightFt = Float32Array.from(view(Uint16Array, "height_ft"), v => v * H.height_scale);
+  const addedFt = Float32Array.from(view(Uint16Array, "added_ft"), v => v * H.height_scale);
+  const wsOf = view(Int16Array, "walkshed");
+  status.textContent = `${fmt(B.n)} buildings`;
+
+  // ---------- layers
+  const state = { upzone: true, selected: null, buildings: true, walksheds: true, stations: true, airport: false, historic: false, reserved: false, parks: false };
+  const colorsFor = () => ({
+    ramp: rampVars.map(v => hex(css(v))), building: hex(css("--building")), ink: hex(css("--ink")), surface: hex(css("--surface")),
+    s1: css("--series-1"), s2: css("--series-2"), s5: css("--series-5"), s6: css("--series-6"), s7: css("--series-7"),
+  });
+  const wsColor = (c, w) => (state.upzone && w >= 0 && byIndex[w].added_height_ft > 0) ? c.ramp[binOf(byIndex[w].added_height_ft)] : c.building;
+
+  function buildLayers() {
+    const c = colorsFor();
+    const selected = state.selected == null ? [] : [L.walksheds.features[state.selected]];
+    return [
+      new deck.GeoJsonLayer({ id: "parks", data: L.parks, visible: state.parks, pickable: true, stroked: false, getFillColor: hex(c.s6, 110) }),
+      new deck.GeoJsonLayer({ id: "reserved", data: L.reserved, visible: state.reserved, pickable: true, stroked: false, getFillColor: hex(c.s5, 150) }),
+      new deck.GeoJsonLayer({ id: "historic", data: L.historic, visible: state.historic, pickable: true,
+        getFillColor: hex(c.s7, 90), getLineColor: hex(c.s7, 220), lineWidthMinPixels: 1 }),
+      new deck.GeoJsonLayer({ id: "airport", data: L.airport, visible: state.airport, pickable: true,
+        getFillColor: f => hex(c.s2, f.properties.zone === "horizontal" ? 120 : 55), getLineColor: hex(c.s2, 200), lineWidthMinPixels: 1 }),
+      new deck.GeoJsonLayer({ id: "walksheds", data: L.walksheds, visible: state.walksheds, pickable: true,
+        filled: true, getFillColor: [0, 0, 0, 1],            // an (almost) invisible fill so clicks inside a walkshed register
+        stroked: true, getLineColor: hex(c.s1, 200), lineWidthMinPixels: 1, lineWidthMaxPixels: 2 }),
+      new deck.GeoJsonLayer({ id: "selected", data: { type: "FeatureCollection", features: selected }, pickable: false,
+        filled: true, getFillColor: hex(c.s1, 40), stroked: true, getLineColor: hex(c.s1, 255), lineWidthMinPixels: 3,
+        updateTriggers: { getFillColor: [state.selected] } }),
+      new deck.SolidPolygonLayer({
+        id: "buildings", visible: state.buildings, pickable: true,
+        data: { length: B.n, startIndices, attributes: { getPolygon: { value: positions, size: 2 } } },
+        _normalize: false, _windingOrder: "CW", positionFormat: "XY",
+        coordinateSystem: deck.COORDINATE_SYSTEM.LNGLAT_OFFSETS, coordinateOrigin: B.origin,
+        extruded: true, wireframe: false,
+        getElevation: (_, { index }) => (heightFt[index] + (state.upzone ? addedFt[index] : 0)) * FT,
+        getFillColor: (_, { index }) => wsColor(c, wsOf[index]),
+        updateTriggers: { getElevation: [state.upzone], getFillColor: [state.upzone, dark()] },
+        material: { ambient: 0.55, diffuse: 0.6, shininess: 20, specularColor: [40, 40, 40] },
+      }),
+      new deck.GeoJsonLayer({ id: "stations", data: L.stations, visible: state.stations, pickable: true,
+        pointType: "circle", getPointRadius: 4, pointRadiusUnits: "pixels", pointRadiusMinPixels: 3,
+        getFillColor: c.ink, getLineColor: c.surface, stroked: true, lineWidthMinPixels: 1.5 }),
+    ];
+  }
+
+  // ---------- selected walkshed card
+  function showCard(p) {
+    const card = document.getElementById("card");
+    if (!p) { card.innerHTML = `<div class="empty">Click a walkshed outline, or any building inside one, to see what the upzoning adds there.</div>`; return; }
+    const hasRiders = p.annual_ridership != null && !isNaN(p.annual_ridership);
+    const riders = hasRiders
+      ? `<b>${signed(p.ridership_change)}</b> riders a year (${signed(p.ridership_change_pct, 1)}%)<br>${fmt(p.annual_ridership)} → ${fmt(p.new_ridership)}`
+      : `not modelled (station-level ridership is not published for ${p.system})`;
+    card.innerHTML = `<h3>${p.station_name}</h3>
+      <div class="where">${p.group === "Subway" ? "Routes " + (p.daytime_routes || "") : (p.line || p.system)} · ${p.borough}</div>
+      <dl>
+        <dt>New homes</dt><dd><b>${fmt(p.new_units)}</b> at ${fmt(p.units_per_acre, 1)} per acre</dd>
+        <dt>New residents</dt><dd><b>${signed(p.change_in_population)}</b> people<br>${fmt(p.population)} → ${fmt(p.new_population)}</dd>
+        <dt>Added height</dt><dd><b>${fmt(p.added_height_ft)} ft</b> (${fmt(p.added_floors, 1)} floors) on ${fmt(p.n_buildings)} buildings${p.airport_capped ? `, capped by ${p.airport}` : ""}</dd>
+        <dt>Additional riders</dt><dd>${riders}</dd>
+      </dl>
+      <button id="clear">Clear selection</button>`;
+    document.getElementById("clear").addEventListener("click", () => select(null));
+  }
+  function select(i) { state.selected = i; showCard(i == null ? null : byIndex[i]); redraw(); }
+  function walkshedOf(info) {
+    if (!info || info.index == null || info.index < 0) return null;
+    if (info.layer.id === "walksheds") return info.object.properties.ws_index;
+    if (info.layer.id === "buildings") { const w = wsOf[info.index]; return w >= 0 ? w : null; }
+    return null;
+  }
+
+  function tooltip(info) {
+    const { object, layer, index } = info;
+    if (layer && layer.id === "buildings" && index >= 0) {
+      const w = wsOf[index], p = w >= 0 ? byIndex[w] : null;
+      const rows = [`<span class="k">Height today</span> ${fmt(heightFt[index])} ft`];
+      if (p) rows.push(`<span class="k">Upzoning adds</span> ${fmt(addedFt[index])} ft`);
+      return { html: `<b>${p ? p.station_name + " walkshed" : "Outside every walkshed"}</b><br>${rows.join("<br>")}`, className: "deck-tooltip" };
+    }
+    if (!object) return null;
+    const p = object.properties, id = layer.id, rows = [];
+    const row = (k, v) => rows.push(`<span class="k">${k}</span> ${v}`);
+    let title = "";
+    if (id === "walksheds") {
+      title = p.station_name;
+      row(p.group === "Subway" ? "Routes" : "Line", p.daytime_routes || p.line || p.system);
+      row("New homes", `${fmt(p.new_units)} · ${signed(p.change_in_population)} residents`);
+      row("Added height", `${fmt(p.added_height_ft)} ft`);
+      if (p.annual_ridership != null && !isNaN(p.annual_ridership)) row("Riders", `${fmt(p.annual_ridership)} → ${fmt(p.new_ridership)} (${signed(p.ridership_change_pct, 0)}%)`);
+      rows.push(`<span class="k">click for details</span>`);
+    } else if (id === "airport") {
+      title = `${p.airport}: ${p.zone} surface`;
+      row("Height limit", p.zone === "horizontal" ? `${fmt(p.limit_inner_ft)} ft` : `${fmt(p.limit_inner_ft)} to ${fmt(p.limit_outer_ft)} ft, rising 20:1`);
+    } else if (id === "stations") {
+      title = p.station_name; row("System", p.system);
+    } else {
+      title = p.name || p.category || id; if (p.category) row("Type", p.category.replace("_", " "));
+    }
+    return { html: `<b>${title}</b><br>${rows.join("<br>")}`, className: "deck-tooltip" };
+  }
+
+  const styleFor = () => dark()
+    ? "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json"
+    : "https://basemaps.cartocdn.com/gl/positron-nolabels-gl-style/style.json";
+
+  const deckgl = new deck.DeckGL({
+    container: "map", mapLib: maplibregl, mapStyle: styleFor(),
+    initialViewState: { longitude: -73.96, latitude: 40.72, zoom: 11.3, pitch: 55, bearing: -15 },
+    controller: true, getTooltip: tooltip, layers: buildLayers(),
+    onClick: (info) => { const w = walkshedOf(info); if (w != null || info.layer == null) select(w); },
+    effects: [new deck.LightingEffect({
+      ambient: new deck.AmbientLight({ color: [255, 255, 255], intensity: 1.2 }),
+      sun: new deck.DirectionalLight({ color: [255, 255, 255], intensity: 1.4, direction: [-1, -2, -3] }),
+    })],
+  });
+  const redraw = () => deckgl.setProps({ layers: buildLayers() });
+
+  document.querySelectorAll("input[data-layer]").forEach(el => el.addEventListener("change", () => {
+    state[el.dataset.layer] = el.checked; redraw();
+  }));
+  const upzone = document.getElementById("upzone");
+  upzone.addEventListener("change", () => {
+    state.upzone = upzone.checked; document.getElementById("ramp-wrap").style.opacity = state.upzone ? 1 : 0.35; redraw();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    deckgl.setProps({ mapStyle: styleFor() }); redraw();
+  });
+})();
+</script>
+</body>
+</html>
