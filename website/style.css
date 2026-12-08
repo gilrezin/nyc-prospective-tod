@@ -1,0 +1,105 @@
+/* Minimal story-map styling. Subway motifs are limited to the heading face and the route-bullet markers. */
+:root {
+  --ink: #111111; --muted: #6b7076; --paper: #ffffff; --line: #e6e6e6;
+  --blue: #0062CF; --red: #D82233; --orange: #EB6800; --green: #009952; --yellow: #F6BC26; --grey: #7C858C;
+  --head: "Helvetica Neue", Helvetica, Inter, Arial, sans-serif;
+  --body: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --card-w: 400px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); }
+a { color: var(--blue); }
+
+/* ---------- background layers */
+#map { position: fixed; inset: 0; width: 100%; height: 100%; }
+#backdrop { position: fixed; inset: 0; background-size: cover; background-position: center; opacity: 0;
+  transition: opacity 0.8s ease; pointer-events: none; }
+#backdrop.on { opacity: 1; }
+#backdrop::after { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,0.08); }
+
+/* ---------- story */
+#story { position: relative; z-index: 5; }
+.step { margin: 0 auto; min-height: 90vh; display: flex; align-items: center; padding: 10vh 4vw; opacity: 0.35; transition: opacity 0.4s; }
+.step.active { opacity: 1; }
+.step.left { justify-content: flex-start; }
+.step.right { justify-content: flex-end; }
+.step.center { justify-content: center; }
+.card { width: var(--card-w); max-width: 100%; background: rgba(255,255,255,0.96); border-radius: 6px; padding: 1.6rem 1.7rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.12); backdrop-filter: blur(4px); }
+.card p { margin: 0 0 0.9rem; }
+.card p:last-of-type { margin-bottom: 0; }
+.card .bullet-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; color: var(--muted); font-size: 0.78rem;
+  letter-spacing: 0.04em; text-transform: uppercase; font-family: var(--head); font-weight: 600; }
+.card .popout-button { margin-top: 1.1rem; font: 600 0.82rem/1 var(--head); color: var(--ink); background: none;
+  border: 1.5px solid var(--ink); border-radius: 999px; padding: 0.5rem 0.95rem; cursor: pointer; }
+.card .popout-button:hover { background: var(--ink); color: #fff; }
+
+/* title chapter */
+.step.full { min-height: 100vh; padding: 0; }
+.step.full .cover { width: 100%; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 8vh 6vw; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.25) 50%, rgba(0,0,0,0) 100%); color: #fff; }
+.cover h1 { font: 800 clamp(2rem, 5vw, 4rem)/1.05 var(--head); letter-spacing: -0.02em; margin: 0 0 0.6rem; max-width: 18em; }
+.cover .sub { font-size: clamp(1rem, 1.6vw, 1.25rem); max-width: 40em; margin: 0 0 0.6rem; }
+.cover .by { font-size: 0.9rem; opacity: 0.85; }
+.cover .scroll-hint { margin-top: 2rem; font: 600 0.78rem var(--head); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.cover .scroll-hint::after { content: " ↓"; }
+
+/* closing chapter */
+.card .links a { display: inline-block; margin: 0.6rem 0.6rem 0 0; font: 600 0.85rem var(--head); color: var(--ink);
+  text-decoration: none; border-bottom: 2px solid var(--yellow); }
+
+/* ---------- route bullets (subway motif, drawn in CSS) */
+.bullet { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%;
+  background: var(--ink); color: #fff; font: 800 0.8em/1 var(--head); flex: none; }
+.bullet.blue { background: var(--blue); } .bullet.red { background: var(--red); } .bullet.orange { background: var(--orange); }
+.bullet.green { background: var(--green); } .bullet.grey { background: var(--grey); }
+.bullet.yellow { background: var(--yellow); color: var(--ink); }
+
+/* ---------- hamburger menu and chapter list */
+#menu-button { position: fixed; top: 16px; left: 16px; z-index: 40; width: 44px; height: 44px; border: none; border-radius: 6px;
+  background: var(--ink); cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 5px; align-items: center; }
+#menu-button span { display: block; width: 20px; height: 2px; background: #fff; transition: transform 0.25s, opacity 0.25s; }
+#menu-button.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+#menu-button.open span:nth-child(2) { opacity: 0; }
+#menu-button.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+#menu { position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 88vw); z-index: 35; background: #fff; border-right: 1px solid var(--line);
+  transform: translateX(-100%); transition: transform 0.3s ease; padding: 76px 1.4rem 1.4rem; overflow-y: auto; display: flex; flex-direction: column; }
+#menu.open { transform: none; }
+#menu-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+#menu-scrim.on { opacity: 1; pointer-events: auto; }
+.menu-head { margin-bottom: 1.2rem; }
+.menu-title { font: 800 1.5rem/1.1 var(--head); letter-spacing: -0.02em; }
+.menu-sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.3rem; }
+#menu-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+#menu-list li { border-bottom: 1px solid var(--line); }
+#menu-list a { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.2rem; color: var(--ink); text-decoration: none;
+  font: 600 0.95rem var(--head); }
+#menu-list a:hover { background: #f5f5f5; }
+#menu-list a.active { color: var(--blue); }
+.menu-foot { margin-top: auto; padding-top: 1rem; color: var(--muted); font-size: 0.78rem; }
+
+/* ---------- pop-out panel */
+#popout { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 94vw); z-index: 45; background: #fff; box-shadow: -10px 0 40px rgba(0,0,0,0.18);
+  transform: translateX(105%); transition: transform 0.3s ease; display: flex; flex-direction: column; }
+#popout.open { transform: none; }
+.popout-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); }
+.popout-tabs { display: flex; gap: 0.3rem; }
+.popout-tabs .tab { font: 600 0.82rem var(--head); border: none; background: none; padding: 0.45rem 0.8rem; border-radius: 999px; cursor: pointer; color: var(--muted); }
+.popout-tabs .tab.active { background: var(--ink); color: #fff; }
+#popout-close { font-size: 1.6rem; line-height: 1; border: none; background: none; cursor: pointer; color: var(--ink); padding: 0 0.4rem; }
+.popout-body { overflow: auto; padding: 1rem 1.2rem 2rem; flex: 1; }
+.pane { display: none; }
+.pane.active { display: block; }
+#popout-figure img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); }
+#popout-figure .caption { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; }
+#popout-figure .pop-title { font: 600 0.78rem var(--head); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.8rem; }
+#popout-code pre { margin: 0; font-size: 0.8rem; line-height: 1.5; border-left: 3px solid var(--ink); border-radius: 0 4px 4px 0;
+  background: #f6f6f6; padding: 0.9rem 1rem; overflow: auto; }
+#popout-code code { font-family: "SF Mono", Menlo, Consolas, monospace; background: none; }
+
+/* ---------- responsive */
+@media (max-width: 720px) {
+  :root { --card-w: 100%; }
+  .step { padding: 8vh 4vw; }
+  .step.left, .step.right { justify-content: center; }
+}

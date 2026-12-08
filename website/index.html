@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>700,000 Units: Finding NYC's Missing Housing using Transit-Oriented Development</title>
+<meta name="description" content="A scrolling story map: could New York City find 700,000 homes within a 15-minute walk of its rail stations?">
+<link rel="icon" href="images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- navigation: the only place chapter headings appear -->
+<button id="menu-button" aria-label="Open chapter list" aria-expanded="false">
+  <span></span><span></span><span></span>
+</button>
+<nav id="menu" aria-hidden="true">
+  <div class="menu-head">
+    <div class="menu-title">700,000 Units</div>
+    <div class="menu-sub">Finding NYC's Missing Housing using Transit-Oriented Development</div>
+  </div>
+  <ol id="menu-list"></ol>
+  <div class="menu-foot">Gil Rezin · MUSA 5500 · University of Pennsylvania</div>
+</nav>
+<div id="menu-scrim"></div>
+
+<!-- background: the map, and an image layer that some chapters switch on -->
+<div id="map"></div>
+<div id="backdrop"></div>
+
+<!-- the scrolling story -->
+<main id="story"></main>
+
+<!-- pop-out panel for code and figures -->
+<aside id="popout" aria-hidden="true">
+  <div class="popout-bar">
+    <div class="popout-tabs">
+      <button class="tab active" data-tab="figure">Figure</button>
+      <button class="tab" data-tab="code">Code</button>
+    </div>
+    <button id="popout-close" aria-label="Close">×</button>
+  </div>
+  <div class="popout-body">
+    <section id="popout-figure" class="pane active"></section>
+    <section id="popout-code" class="pane"><pre><code class="language-python"></code></pre></section>
+  </div>
+</aside>
+
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/scrollama@3.0.3/build/scrollama.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<script src="data/data.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
