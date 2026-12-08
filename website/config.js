@@ -24,7 +24,7 @@ const config = {
       id: "problem",
       navTitle: "The problem",
       bullet: ["1", "red"],
-      alignment: "left",
+      alignment: "center",
       background: "images/subway-elevated.jpg",
       location: { center: [-73.96, 40.77], zoom: 12.5, pitch: 45, bearing: -20 },
       layers: {},
@@ -193,7 +193,7 @@ units_per_acre = HOUSING_SHORTAGE_UNITS / total_eff_acres          # 16.8 units 
         caption: "Station complexes at their walkshed's population, jobs and 2025 ridership, with the model's long-run plane (notebook, Step 5c).",
         text: [
           "Data used in this model was obtained from the US Census Bureau, with population statistics from the American Community Survey (ACS) and employment data from LEHD Origin-Destination Employment Statistics (LODES).",
-          "Ridership data was obtained from the MTA. The Staten Island Railway does not have annual ridership metrics per station. To account for this, weekly per-station ridership is extrapolated to create an annual statistic. Other rail systems, such as PATH, the Long Island Railroad, and Metro-North, lack any per-station statistics and were thus excluded from this model.",
+          "Ridership data was obtained from the MTA. The Staten Island Railway does not have annual ridership metrics per station. To account for this, the weekly per-station ridership that is available is extrapolated to create an annual statistic. Other rail systems, such as PATH, the Long Island Railroad, and Metro-North, lack any per-station statistics and were thus excluded from this model.",
           "Because of the ridership variance across the whole system (100k to 60M yearly) and because of heteroskedasticity present in the OLS residuals, all variables are log-transformed.",
           "Both spatial lag, spatial error, and traditional OLS regression methods were compared for performance, with spatial lag returning the best model performance. This is likely due to nearby stations serving similar riders from overlapping walksheds.",
           "This model is far from perfect, with an R² of 0.62. The residuals likely arise from spillover effects in unaccounted variables, such as major transportation hubs and transfers from other subway or rail lines, plus station anomalies such as sports stadiums and airports located far from areas of high employment or population."
@@ -214,7 +214,7 @@ rho = float(lag_log.rho)
       id: "projection",
       navTitle: "Half a million more riders",
       bullet: ["7", "purple"],
-      alignment: "right",
+      alignment: "left",
       location: { center: [-73.93, 40.70], zoom: 10.2, pitch: 0, bearing: 0 },
       layers: { ridership: 0.8, stations: 0.6 },
       text: [

@@ -96,12 +96,16 @@ a { color: var(--blue); }
 #popout { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 94vw); z-index: 45; background: #fff; box-shadow: -10px 0 40px rgba(0,0,0,0.18);
   transform: translateX(105%); transition: transform 0.3s ease; display: flex; flex-direction: column; }
 #popout.open { transform: none; }
+/* while the panel is open the page behind it cannot scroll (wheel, keys, touch); the panel scrolls on its own */
+html.popout-open { overflow: hidden; scrollbar-gutter: stable; }
+html.popout-open body { overflow: hidden; }
+html.popout-open #map { touch-action: none; }
 .popout-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); }
 .popout-tabs { display: flex; gap: 0.3rem; }
 .popout-tabs .tab { font: 600 0.82rem var(--head); border: none; background: none; padding: 0.45rem 0.8rem; border-radius: 999px; cursor: pointer; color: var(--muted); }
 .popout-tabs .tab.active { background: var(--ink); color: #fff; }
 #popout-close { font-size: 1.6rem; line-height: 1; border: none; background: none; cursor: pointer; color: var(--ink); padding: 0 0.4rem; }
-.popout-body { overflow: auto; padding: 1rem 1.2rem 2rem; flex: 1; }
+.popout-body { overflow: auto; overscroll-behavior: contain; padding: 1rem 1.2rem 2rem; flex: 1; }
 .pane { display: none; }
 .pane.active { display: block; }
 #popout-figure img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); }

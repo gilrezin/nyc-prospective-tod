@@ -58,8 +58,13 @@
     if (window.hljs) hljs.highlightElement(codeEl);
     showTab(p.figure ? "figure" : "code");
     popout.classList.add("open"); popout.setAttribute("aria-hidden", "false");
+    document.documentElement.classList.add("popout-open");      // freezes the story behind the panel
+    popout.querySelector(".popout-body").scrollTop = 0;
   }
-  function closePopout() { popout.classList.remove("open"); popout.setAttribute("aria-hidden", "true"); }
+  function closePopout() {
+    popout.classList.remove("open"); popout.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("popout-open");
+  }
   popout.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
   $("#popout-close").addEventListener("click", closePopout);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePopout(); closeMenu(); } });
