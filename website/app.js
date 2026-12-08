@@ -21,7 +21,7 @@
       (ch.text || []).forEach(t => card.appendChild(el("p", null, t)));
       if (ch.links) card.appendChild(el("div", "links", ch.links.map(l => `<a href="${l.href}">${l.label} →</a>`).join("")));
       if (ch.popout) {
-        const b = el("button", "popout-button", "Code and figure");
+        const b = el("button", "popout-button", "More details");
         b.addEventListener("click", () => openPopout(ch.popout));
         card.appendChild(b);
       }
@@ -49,7 +49,10 @@
     popout.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === `popout-${name}`));
   }
   function openPopout(p) {
-    figPane.innerHTML = `<div class="pop-title">${p.title}</div>` + (p.figure ? `<img src="${p.figure}" alt="${p.title}"><div class="caption">${p.caption || ""}</div>` : "");
+    // title, figure and caption, then the pop-out's own paragraphs (same body style as the chapter cards)
+    figPane.innerHTML = `<div class="pop-title">${p.title}</div>`
+      + (p.figure ? `<img src="${p.figure}" alt="${p.title}"><div class="caption">${p.caption || ""}</div>` : "")
+      + (p.text && p.text.length ? `<div class="pop-text">${p.text.map(t => `<p>${t}</p>`).join("")}</div>` : "");
     codeEl.textContent = p.code || "";
     codeEl.removeAttribute("data-highlighted");
     if (window.hljs) hljs.highlightElement(codeEl);
@@ -65,13 +68,27 @@
   if (config.accessToken && window.mapboxgl) mapboxgl.accessToken = config.accessToken;
   const first = config.chapters[0].location;
   let map = null, mapReady = false;
+  // Interactive like a story map: drag to pan, buttons or double-click to zoom. The wheel keeps scrolling the story
+  // (scroll zoom off), and cooperative gestures let one finger scroll the page on touch screens while two fingers move the map.
   try {
     map = new maplibregl.Map({
       container: "map", style: config.style, center: first.center, zoom: first.zoom, pitch: first.pitch, bearing: first.bearing,
-      interactive: false, attributionControl: true,
+      interactive: true, scrollZoom: false, cooperativeGestures: true, doubleClickZoom: true, attributionControl: true,
     });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
+    map.addControl(mapButton("reset", "Return to this chapter's view", () => { if (current && current.location) map.flyTo({ ...current.location, duration: 1200, essential: true }); }), "top-right");
+    window.storyMap = map;
   } catch (err) {
     console.warn("map unavailable (no WebGL?); the story still scrolls", err);
+  }
+
+  // a one-button MapLibre control
+  function mapButton(kind, title, onClick) {
+    return { onAdd() {
+      const box = el("div", "maplibregl-ctrl maplibregl-ctrl-group");
+      const btn = el("button", `story-ctrl story-ctrl-${kind}`); btn.type = "button"; btn.title = title; btn.setAttribute("aria-label", title);
+      btn.addEventListener("click", () => onClick(btn)); box.appendChild(btn); this._box = box; return box;
+    }, onRemove() { this._box.remove(); } };
   }
 
   const BLUE = "#0062CF", GREEN = "#009952", PINK = "#ee7fac", PURPLE = "#9A38A1", ORANGE = "#EB6800";
@@ -83,13 +100,15 @@
     const src = (name, data) => map.addSource(name, { type: "geojson", data });
     src("walksheds", D.walksheds); src("stations", D.stations); src("parks", D.parks); src("reserved", D.reserved);
     src("historic", D.historic); src("airport", D.airport);
+    // draw order, bottom to top: walksheds first, then the carve-out layers (parks, reserved land, historic districts,
+    // airport surfaces) on top of them, then the ridership choropleth and the station dots
+    map.addLayer({ id: "walksheds", type: "fill", source: "walksheds", paint: { "fill-color": BLUE, "fill-opacity": 0 } });
+    map.addLayer({ id: "walksheds-line", type: "line", source: "walksheds", paint: { "line-color": BLUE, "line-width": 0.8, "line-opacity": 0 } });
     map.addLayer({ id: "parks", type: "fill", source: "parks", paint: { "fill-color": GREEN, "fill-opacity": 0 } });
     map.addLayer({ id: "reserved", type: "fill", source: "reserved", paint: { "fill-color": PINK, "fill-opacity": 0 } });
     map.addLayer({ id: "historic", type: "fill", source: "historic", paint: { "fill-color": PURPLE, "fill-opacity": 0 } });
     map.addLayer({ id: "airport", type: "fill", source: "airport",
       paint: { "fill-color": ORANGE, "fill-opacity": 0, "fill-outline-color": ORANGE } });
-    map.addLayer({ id: "walksheds", type: "fill", source: "walksheds", paint: { "fill-color": BLUE, "fill-opacity": 0 } });
-    map.addLayer({ id: "walksheds-line", type: "line", source: "walksheds", paint: { "line-color": BLUE, "line-width": 0.8, "line-opacity": 0 } });
     map.addLayer({ id: "ridership", type: "fill", source: "walksheds", paint: {
       "fill-color": ["case", ["==", ["typeof", ["get", "ridership_change_pct"]], "number"],
         ["interpolate", ["linear"], ["get", "ridership_change_pct"], 0, "#dce9fb", 25, BLUE, 55, "#001f5c"], "#d9d9d9"],

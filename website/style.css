@@ -1,7 +1,7 @@
 /* Minimal story-map styling. Subway motifs are limited to the heading face and the route-bullet markers. */
 :root {
   --ink: #111111; --muted: #6b7076; --paper: #ffffff; --line: #e6e6e6;
-  --blue: #0062CF; --red: #D82233; --orange: #EB6800; --green: #009952; --yellow: #F6BC26; --grey: #7C858C;
+  --blue: #0062CF; --red: #D82233; --orange: #EB6800; --green: #009952; --yellow: #F6BC26; --grey: #7C858C; --purple: #B933AD;
   --head: "Helvetica Neue", Helvetica, Inter, Arial, sans-serif;
   --body: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --card-w: 400px;
@@ -17,8 +17,20 @@ a { color: var(--blue); }
 #backdrop.on { opacity: 1; }
 #backdrop::after { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,0.08); }
 
+/* map controls: zoom, compass, return-to-chapter, and (touch only) an explore toggle */
+.maplibregl-ctrl-top-right { top: 10px; right: 10px; }
+.maplibregl-ctrl-group { border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+.story-ctrl { background-color: #fff; background-repeat: no-repeat; background-position: center; background-size: 18px 18px; }
+.story-ctrl-reset { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 3-6.7'/><polyline points='3 3 3 9 9 9'/></svg>"); }
+/* cooperative gestures keep one-finger touch scrolling the story; the "use two fingers" overlay would flash on every scroll, so hide it */
+.maplibregl-cooperative-gesture-screen { display: none !important; }
+.maplibregl-canvas-container.maplibregl-interactive { cursor: grab; }
+.maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
+
 /* ---------- story */
-#story { position: relative; z-index: 5; }
+/* the story layer lets pointer events through to the map; only the cards themselves catch them */
+#story { position: relative; z-index: 5; pointer-events: none; }
+.card, .cover { pointer-events: auto; }
 .step { margin: 0 auto; min-height: 90vh; display: flex; align-items: center; padding: 10vh 4vw; opacity: 0.35; transition: opacity 0.4s; }
 .step.active { opacity: 1; }
 .step.left { justify-content: flex-start; }
@@ -53,6 +65,8 @@ a { color: var(--blue); }
   background: var(--ink); color: #fff; font: 800 0.8em/1 var(--head); flex: none; }
 .bullet.blue { background: var(--blue); } .bullet.red { background: var(--red); } .bullet.orange { background: var(--orange); }
 .bullet.green { background: var(--green); } .bullet.grey { background: var(--grey); }
+.bullet.purple { background: var(--purple); }
+.bullet.paper { background: var(--paper); }
 .bullet.yellow { background: var(--yellow); color: var(--ink); }
 
 /* ---------- hamburger menu and chapter list */
@@ -92,6 +106,9 @@ a { color: var(--blue); }
 .pane.active { display: block; }
 #popout-figure img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); }
 #popout-figure .caption { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; }
+#popout-figure .pop-text { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+#popout-figure .pop-text p { margin: 0 0 0.9rem; }       /* same body type as the chapter cards */
+#popout-figure .pop-text p:last-of-type { margin-bottom: 0; }
 #popout-figure .pop-title { font: 600 0.78rem var(--head); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.8rem; }
 #popout-code pre { margin: 0; font-size: 0.8rem; line-height: 1.5; border-left: 3px solid var(--ink); border-radius: 0 4px 4px 0;
   background: #f6f6f6; padding: 0.9rem 1rem; overflow: auto; }
